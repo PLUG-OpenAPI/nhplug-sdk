@@ -53,7 +53,7 @@ NHPLUG_INSTRUMENTS_BASE=https://www.nhplug.com/instruments
 
 - 요청 `{"Input_0": {...}}` / 응답 `Output_0`(+`Output_1`) + `rsp_cd`·`rsp_msg`
 - **`Output_0` 은 객체일 수도 배열일 수도 있다.** 타입을 추측하지 말고 자산군 `llms-full.txt` 확인.
-- **국내·해외주식 손익은 `/common/inquiry/v1/` 통합 API**(`periodPnl`·`periodPnlDetail`·`tradingPnl`·`dailyTradingPnl`)를 쓴다. 국내 `dailyPnl`·`tradingPnl`·`dailyTradingPnl` · 해외 `periodPnl`·`periodPnlDetail` 은 종료 예정. 통합 API 는 `Output_0`=목록 · `Output_1`=합계(기존과 반대).
+- **국내·해외주식 손익은 `/common/inquiry/v1/` 통합 API**(`periodPnl`·`periodPnlDetail`·`tradingPnl`·`dailyTradingPnl`)를 쓴다. 국내 `dailyPnl`·`tradingPnl`·`dailyTradingPnl` · 해외 `periodPnl`·`periodPnlDetail` 은 2026-12-20 삭제. 통합 API 는 `Output_0`=목록 · `Output_1`=합계(기존과 반대).
 - 계좌목록 `POST /n2/acctinfo` → `Output_0[].acct_no` 를 이후 `act_no` 로 사용.
 
 ## ⚠️ 성공 판정 — HTTP 200 ≠ 업무 성공

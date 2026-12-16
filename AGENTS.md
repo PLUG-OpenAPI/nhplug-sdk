@@ -165,10 +165,10 @@ KRX 거래시간이 연장돼 **정규장외 시세가 섞이게 되면서**, �
 - 시세 조회(현재가 등) 종목코드도 iem_cd(6자리) + market_cd(KRX/NXT/UNT) 를 쓴다. (구 shrn_iscd 폐지)
 - 형식이 의심되면 해당 자산군 llms-full.txt 의 API 절을 확인한다: https://www.nhplug.com/openapi-docs/<domain>/llms-full.txt (또는 `python scripts/fetch_docs.py` 후 docs/<domain>/llms-full.txt).
 
-## 🔴 손익 조회는 통합 API 로 (2026-11-19 신설 · 기존 5종 종료 예정)
+## 🔴 손익 조회는 통합 API 로 (2026-11-19 신설 · 기존 5종 2026-12-20 삭제)
 - 국내·해외주식 손익은 **`/common/inquiry/v1/` 통합 API** 를 쓴다. 아래 기존 API 로 새 코드를 만들지 말 것.
 
-  | 쓰지 말 것 (종료 예정) | 대신 |
+  | 쓰지 말 것 (2026-12-20 삭제) | 대신 |
   |---|---|
   | `/krstock/inquiry/v1/dailyPnl` 실현손익추이 | `/common/inquiry/v1/periodPnl` |
   | `/krstock/inquiry/v1/tradingPnl` 종목별실현손익 | `/common/inquiry/v1/tradingPnl` |

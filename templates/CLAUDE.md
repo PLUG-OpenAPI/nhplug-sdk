@@ -56,7 +56,7 @@ API·필드는 완전히 같고 **도메인만 다르다.** N2 고객은 **위 �
 
 - REST: `POST` + JSON. 요청 `{"Input_0": {...}}` / 응답 `Output_0`(+`Output_1`·`Output_2`) + `rsp_cd`·`rsp_msg`
 - **`Output_0` 은 배열이 아닐 수 있다.** API 에 따라 객체(집계값)이거나 배열(목록)이다. 타입을 추측하지 말고 자산군 `llms-full.txt` 를 확인한다.
-- **국내·해외주식 손익은 `/common/inquiry/v1/` 통합 API**(`periodPnl`·`periodPnlDetail`·`tradingPnl`·`dailyTradingPnl`)를 쓴다. 국내 `dailyPnl`·`tradingPnl`·`dailyTradingPnl` · 해외 `periodPnl`·`periodPnlDetail` 은 종료 예정. 통합 API 는 `Output_0`=목록 · `Output_1`=합계(기존과 반대).
+- **국내·해외주식 손익은 `/common/inquiry/v1/` 통합 API**(`periodPnl`·`periodPnlDetail`·`tradingPnl`·`dailyTradingPnl`)를 쓴다. 국내 `dailyPnl`·`tradingPnl`·`dailyTradingPnl` · 해외 `periodPnl`·`periodPnlDetail` 은 2026-12-20 삭제. 통합 API 는 `Output_0`=목록 · `Output_1`=합계(기존과 반대).
 - 계좌 목록: `POST /n2/acctinfo` (입력 없음) → `Output_0[].acct_no` · `acct_type`
   이 `acct_no` 값을 이후 잔고·주문의 **`act_no`** 로 쓴다(필드명은 다르고 값은 같다).
 - 페이지네이션: 연속조회키는 응답 **헤더** `cts`·`cts_flag` 로 온다(본문 아님). 직전 값을 다음 요청 헤더에 그대로 실어 반복한다. SDK 는 `paginate()` 가 처리한다.

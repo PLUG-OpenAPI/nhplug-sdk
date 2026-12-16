@@ -1,6 +1,6 @@
 """국내·해외주식 통합 종목별 실현손익 (POST /common/inquiry/v1/tradingPnl) — HTS 8229.
 
-2026-11-19 신설. 기존 /krstock/inquiry/v1/tradingPnl(국내만)을 대체한다(기존은 종료 예정).
+2026-11-19 신설. 기존 /krstock/inquiry/v1/tradingPnl(국내만)을 대체한다(기존은 2026-12-20 삭제).
 
 🔴 응답 블록 순서가 기존 API 와 **반대**다 — Output_0 = 종목별 목록(배열) · Output_1 = 합계(객체).
    종목코드는 국내 6자리·해외 티커가 함께 온다(iem_cd). 국가는 fc_sec_trd_nat_cd_nm, 통화는 cur_cd.

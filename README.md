@@ -25,14 +25,14 @@ NH투자증권 **NHPLUG** REST Open API 를 파이썬으로 쉽게 쓰기 위한
 
 > 📢 **손익 조회 API 변경 (2026-11-19)** — 국내·해외주식 손익은 **통합 손익 API 4종**으로 조회하세요.
 >
-> | 신규 (공통) | 대체하는 기존 API (종료 예정) |
+> | 신규 (공통) | 대체하는 기존 API (**2026-12-20 삭제**) |
 > |---|---|
 > | `/common/inquiry/v1/periodPnl` 기간손익 | 국내 `/krstock/inquiry/v1/dailyPnl` · 해외 `/gbstock/inquiry/v1/periodPnl` |
 > | `/common/inquiry/v1/periodPnlDetail` 기간손익 상세 | 해외 `/gbstock/inquiry/v1/periodPnlDetail` |
 > | `/common/inquiry/v1/tradingPnl` 종목별 실현손익 | 국내 `/krstock/inquiry/v1/tradingPnl` |
 > | `/common/inquiry/v1/dailyTradingPnl` 종목별 일별 매매내역 | 국내 `/krstock/inquiry/v1/dailyTradingPnl` |
 >
-> 기존 API 는 고객 공지상 **12월 1일까지** 신규 API 와 함께 제공됩니다. 이용 중이면 신규 API 로 옮기세요.
+> 기존 API 는 **2026년 12월 20일에 삭제**됩니다. 이용 중이면 그 전에 신규 API 로 옮기세요.
 > ⚠️ 신규 API 는 **응답 블록 순서가 반대**입니다(`Output_0`=목록 · `Output_1`=합계). 경로만 바꾸면 합계와 목록이 뒤바뀝니다.
 > 예제: [`period_pnl`](snippets/common/period_pnl/period_pnl.py) · [`trading_pnl`](snippets/common/trading_pnl/trading_pnl.py) · 규칙: [AGENTS.md](AGENTS.md)
 

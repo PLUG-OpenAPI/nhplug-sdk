@@ -43,12 +43,33 @@ def files(root: Path, exts: set[str]):
     검사 스크립트 자신은 제외한다 — 검사 대상 키워드를 코드에 담고 있어 항상 걸린다.
     """
     import os
+    tracked = _git_files(root)
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
         for fn in filenames:
             p = Path(dirpath) / fn
             if p.suffix in exts and p.resolve() != SELF:
+                # .gitignore 대상(예: fetch_docs.py 가 받은 도메인 사본 docs/<자산>/)은 우리 문서가 아니다
+                if tracked is not None and p.resolve() not in tracked:
+                    continue
                 yield p
+
+
+_GIT_FILES: dict[Path, set[Path] | None] = {}
+
+
+def _git_files(root: Path) -> set[Path] | None:
+    """커밋 대상이 될 수 있는 파일(추적 중 + 새 파일, .gitignore 제외). git 이 없으면 None → 전부 검사."""
+    import subprocess
+    key = root.resolve()
+    if key not in _GIT_FILES:
+        try:
+            out = subprocess.run(["git", "-C", str(key), "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+                                 capture_output=True, check=True).stdout.decode("utf-8", "replace")
+            _GIT_FILES[key] = {(key / f).resolve() for f in out.split("\0") if f}
+        except (OSError, subprocess.CalledProcessError):
+            _GIT_FILES[key] = None
+    return _GIT_FILES[key]
 
 
 def rel(p: Path) -> str:
