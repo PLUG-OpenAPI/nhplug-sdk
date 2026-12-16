@@ -1,7 +1,7 @@
 # 실시간(WebSocket) 채널 목록
 
-> 정본은 자산군 `openapi.json` 의 `x-realtime-channels` 입니다.
-> 나무 [`www.nhplug.com/openapi-docs/<자산>/openapi.json`](https://www.nhplug.com/llms.txt) · N2 `www.n2plug.com/…`
+> 정본은 자산군 `llms-full.txt` 의 「실시간 채널」 절입니다.
+> 나무 [`www.nhplug.com/openapi-docs/<자산>/llms-full.txt`](https://www.nhplug.com/llms.txt) · N2 `www.n2plug.com/…`
 > 이 문서는 그중 **국내주식·해외주식** 채널을 옮겨 놓은 것입니다. 값이 다르면 명세가 맞습니다.
 
 ## 접속
@@ -24,7 +24,7 @@ wss://<host>:<포트>/websocket
 
 > 🔴 **대소문자를 구분합니다.** 해외주식 지연 `rh`·`rc`(7080) 와 국내파생 지수옵션 **미니** `rH`·`rC`·`rE`(7070) 는 대소문자만 다릅니다. `tr_cd` 를 정규화하면 국내파생 구독이 해외 포트로 새어 나갑니다.
 >
-> 해외파생 채널표는 이 문서 범위 밖입니다 — [gbfuture openapi.json](https://www.nhplug.com/openapi-docs/gbfuture/openapi.json) 의 `x-realtime-channels` 를 보세요(`tr_key` 는 `isym`).
+> 해외파생 채널표는 이 문서 범위 밖입니다 — [gbfuture llms-full.txt](https://www.nhplug.com/openapi-docs/gbfuture/llms-full.txt) 의 「실시간 채널」 절을 보세요(`tr_key` 는 `isym`).
 
 ## 구독 / 해제
 
@@ -131,7 +131,7 @@ subscribe(["005930"], print, tr_cd="e2")                  # 시간외 (tr_key �
 
 > ⚠️ **해외 시세의 `tr_key` 는 티커가 아니라 GIC 15자리**입니다.
 > REST 해외(`gbstock`)는 `iem_cd` 에 티커(`AAPL`)를 쓰지만 실시간은 다릅니다.
-> 값은 명세의 `x-realtime-channels.channels[].tr_key` 정의를 확인하세요.
+> 값은 자산군 `llms-full.txt` 「실시간 채널」 절의 `tr_key` 를 확인하세요.
 
 ```python
 subscribe(["<gicz15>"], print, tr_cd="RC")   # 포트 7080 자동
@@ -157,7 +157,7 @@ subscribe([], print, tr_cd="d0")             # 통보 — 포트 7070 자동
 | `shcode` | 금현물 종목코드 | 금현물 `g5`·`g4`·`gE` |
 | `jisuid` | 지수ID | 채권지수 `uB` |
 
-> 정본은 자산군 `openapi.json` 의 `x-realtime-channels.channels[].tr_key` 입니다.
+> 정본은 자산군 `llms-full.txt` 「실시간 채널」 절의 `tr_key` 입니다.
 > 국내파생·채권·금현물·해외파생 채널 목록은 각 자산군 문서를 보세요 —
 > [krfuture](https://www.nhplug.com/openapi-docs/krfuture/README.md) ·
 > [gbfuture](https://www.nhplug.com/openapi-docs/gbfuture/README.md) ·

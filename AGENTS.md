@@ -42,9 +42,9 @@
 
 ## 문서 (Source of Truth) — 도메인이 정본(SSOT)
 - 전체 개요·인증·공통 규약: https://www.nhplug.com/llms.txt (나무) · https://www.n2plug.com/llms.txt (N2)
-- 자산군 정본(openapi.json·overview.md·README.md): https://www.nhplug.com/openapi-docs/<domain>/ (나무) · https://www.n2plug.com/openapi-docs/<domain>/ (N2)
+- 자산군 정본(llms-full.txt·overview.md·README.md): https://www.nhplug.com/openapi-docs/<domain>/ (나무) · https://www.n2plug.com/openapi-docs/<domain>/ (N2)
   (domain: common · krstock · gbstock · krfuture · gbfuture · krbond · krgold)
-- 엔드포인트·필드·형식은 위 **도메인 openapi.json** 을 정본으로 따른다. 로컬 사본이 필요하면 `python scripts/fetch_docs.py` 로 `docs/` 에 받는다(커밋 안 함).
+- 엔드포인트·필드·필수여부·형식은 위 **도메인 자산군 llms-full.txt** 를 정본으로 따른다(2026-12 개정으로 자산군 openapi.json 은 없어졌다). 로컬 사본이 필요하면 `python scripts/fetch_docs.py` 로 `docs/` 에 받는다(커밋 안 함).
 - 🔴 **에러 처리(가장 중요)**: **SDK 는 업무 성공/실패를 판정하지 않는다.** 기준은 HTTP 상태코드 하나다.
 
   | HTTP | `call()` 동작 |
@@ -134,7 +134,7 @@ KRX 거래시간이 연장돼 **정규장외 시세가 섞이게 되면서**, �
 
 - **운영 도메인에 `03` 계좌를, 모의투자 도메인에 `01`·`02` 계좌를 쓰면 실패한다.** 첫 계좌를 무조건 집어 쓰는 코드를 쓰지 말 것.
 - 헬퍼: `snippets/common/list_accounts` 의 `usable_accounts()` 가 현재 `NHPLUG_BASE_URL` 환경에 맞는 계좌만 걸러 준다(`current_env()` 로 live/mock 판별).
-- 실시간(WebSocket): 접속 wss://<host>:7070(국내 시세 + **통보 전부**)·7080(**해외 시세 8종** — 해외주식 RH·rh·RC·rc / 해외파생 FH·fh·FC·fc)·moapi 17070. ⚠️ 채널코드는 **대소문자 구분** — 해외주식 지연 `rh`·`rc`(7080) vs 국내파생 지수옵션미니 `rH`·`rC`·`rE`(7070). tr_cd 를 소문자로 정규화하지 말 것. 구독 {"header":{"token":TOKEN,"tr_type":"1"},"body":{"tr_cd":<채널코드>,"tr_key":<종목코드>}}, 해제 tr_type=2. 푸시 {"header":{tr_cd,tr_key},"body":{...}}. 토큰은 header.token 으로만 전달(운영 발급). 채널코드·필드는 자산군 openapi.json 의 x-realtime-channels 참조. 예: snippets/krstock/realtime_execution.
+- 실시간(WebSocket): 접속 wss://<host>:7070(국내 시세 + **통보 전부**)·7080(**해외 시세 8종** — 해외주식 RH·rh·RC·rc / 해외파생 FH·fh·FC·fc)·moapi 17070. ⚠️ 채널코드는 **대소문자 구분** — 해외주식 지연 `rh`·`rc`(7080) vs 국내파생 지수옵션미니 `rH`·`rC`·`rE`(7070). tr_cd 를 소문자로 정규화하지 말 것. 구독 {"header":{"token":TOKEN,"tr_type":"1"},"body":{"tr_cd":<채널코드>,"tr_key":<종목코드>}}, 해제 tr_type=2. 푸시 {"header":{tr_cd,tr_key},"body":{...}}. 토큰은 header.token 으로만 전달(운영 발급). 채널코드·필드는 자산군 llms-full.txt 의 「실시간 채널」 절 참조. 예: snippets/krstock/realtime_execution.
 
 ## 주문가능수량 — 국내·해외 구조가 다르다 (중요)
 - **국내**: 매수 `/krstock/inquiry/v1/buyableQuantity` · 매도 `/krstock/inquiry/v1/sellableQuantity` — **API 2개로 분리**.
@@ -163,7 +163,28 @@ KRX 거래시간이 연장돼 **정규장외 시세가 섞이게 되면서**, �
 - 종목코드 iem_cd: 6자리 그대로 (예: 005930, 앞에 'A' 붙이지 않는다)
 - 주문가격 orr_pr: 원 단위 정수 그대로 (예: 70000). 지정가 nmn_pr_tp_cd='01' + orr_pr, 시장가='05'(orr_pr 생략)
 - 시세 조회(현재가 등) 종목코드도 iem_cd(6자리) + market_cd(KRX/NXT/UNT) 를 쓴다. (구 shrn_iscd 폐지)
-- 형식이 의심되면 해당 자산군 openapi.json 의 operation 예시를 확인한다: https://www.nhplug.com/openapi-docs/<domain>/openapi.json (또는 `python scripts/fetch_docs.py` 후 docs/<domain>/openapi.json).
+- 형식이 의심되면 해당 자산군 llms-full.txt 의 API 절을 확인한다: https://www.nhplug.com/openapi-docs/<domain>/llms-full.txt (또는 `python scripts/fetch_docs.py` 후 docs/<domain>/llms-full.txt).
+
+## 🔴 손익 조회는 통합 API 로 (2026-11-19 신설 · 기존 5종 종료 예정)
+- 국내·해외주식 손익은 **`/common/inquiry/v1/` 통합 API** 를 쓴다. 아래 기존 API 로 새 코드를 만들지 말 것.
+
+  | 쓰지 말 것 (종료 예정) | 대신 |
+  |---|---|
+  | `/krstock/inquiry/v1/dailyPnl` 실현손익추이 | `/common/inquiry/v1/periodPnl` |
+  | `/krstock/inquiry/v1/tradingPnl` 종목별실현손익 | `/common/inquiry/v1/tradingPnl` |
+  | `/krstock/inquiry/v1/dailyTradingPnl` 종목별일별매매내역 | `/common/inquiry/v1/dailyTradingPnl` |
+  | `/gbstock/inquiry/v1/periodPnl` 기간손익 | `/common/inquiry/v1/periodPnl` |
+  | `/gbstock/inquiry/v1/periodPnlDetail` 기간손익상세 | `/common/inquiry/v1/periodPnlDetail` |
+
+- 🔴 **응답 블록 순서가 기존과 반대다** — 통합 API 는 `Output_0`=목록(배열) · `Output_1`=합계(객체). 경로만 바꿔 옮기면 합계·목록이 뒤바뀐다.
+- 국내만: `dmt_ose_dit_cd=1`·`fc_sec_trd_nat_cd=000` / 해외만: `dmt_ose_dit_cd=2` (국가 200.미국 070.일본 120.홍콩 160.상해 170.심천). `iqr_dit` 1.거래통화 2.원화.
+- 금액·수량은 **숫자(실수)** 로 온다. 수수료율을 가정한 계산이라 실제 손익과 차이가 날 수 있다(명세 문구).
+- `/krstock/inquiry/v1/realizedPnl`(잔고 실현손익)은 종료 대상이 **아니다.**
+- 예제: `snippets/common/period_pnl` · `snippets/common/trading_pnl`. 필드 정본: https://www.nhplug.com/openapi-docs/common/llms-full.txt
+
+## 🔴 시각(HHMMSS)은 24 이상이 올 수 있다 (llms.txt 공통 규약)
+- 해외주식 시세는 미국 동부 현지시각이며 자정 이후 주간거래는 **전 거래일 날짜에 `240000`~`275959`** 로 온다.
+  국내 야간선물 장종료는 **`300000`**(익일 06:00). `datetime.strptime(t, "%H%M%S")` 로 바로 바꾸면 **예외가 난다** — 24 이상을 허용해 파싱할 것.
 
 ## 🔴 기간별 시세 함정 (명세 261015 · 실측 2026-11-10)
 - **주기 코드 `gubun` 이 국내·해외 반대다.** 국내 `/krstock/quote/v1/period` 1.일 2.주 3.월 4.년 5.분 6.초 7.틱 /

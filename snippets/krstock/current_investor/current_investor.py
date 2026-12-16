@@ -3,7 +3,7 @@
 Output_0 = 일자별 투자자 순매수(배열, 최신이 앞).
    주요 필드: bsop_date1(거래일자) · stck_prpr(종가) · gigwan(기관계) · person(개인)
              frgn_ntby_qty·invest(외국인) · program(프로그램) · for_rate(외국인지분율)
-   필드 정의는 명세 openapi.json 이 정본이다.
+   필드 정의는 자산군 llms-full.txt 가 정본이다.
 
 🔴 array_cnt(요청건수)는 **필수**다.
 """

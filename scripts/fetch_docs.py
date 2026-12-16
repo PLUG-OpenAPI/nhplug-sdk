@@ -3,7 +3,7 @@
 
 정본(SSOT)은 도메인입니다:
   - https://www.nhplug.com/llms.txt
-  - https://www.nhplug.com/openapi-docs/<자산>/{openapi.json, overview.md, README.md}
+  - https://www.nhplug.com/openapi-docs/<자산>/{llms-full.txt, overview.md, README.md}
 
 이 스크립트로 받은 docs/ 사본은 .gitignore 처리되어 커밋되지 않습니다(항상 최신 유지).
 사용:  python scripts/fetch_docs.py
@@ -15,7 +15,7 @@ import urllib.error
 
 BASE = "https://www.nhplug.com"
 ASSETS = ["common", "krstock", "gbstock", "krfuture", "gbfuture", "krbond", "krgold"]
-FILES = ["openapi.json", "overview.md", "README.md"]
+FILES = ["llms-full.txt", "overview.md", "README.md"]   # 2026-12: 자산군 openapi.json 폐지 → llms-full.txt 가 정본
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs")

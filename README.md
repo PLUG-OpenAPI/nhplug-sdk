@@ -23,6 +23,19 @@ NH투자증권 **NHPLUG** REST Open API 를 파이썬으로 쉽게 쓰기 위한
 2. **개발 규칙** — [AGENTS.md](AGENTS.md) (AI IDE 가 자동 로드) · [Antigravity·Cursor 가이드](guides/antigravity.md)
 3. ⚠️ **호출 식별자 주의** — 이 SDK 는 **URI 경로**(`/krstock/quote/v1/currentPrice`), MCP 는 **operationId**(`krstockQuoteCurrentPrice`)를 씁니다. **섞어 쓰면 동작하지 않습니다.**
 
+> 📢 **손익 조회 API 변경 (2026-11-19)** — 국내·해외주식 손익은 **통합 손익 API 4종**으로 조회하세요.
+>
+> | 신규 (공통) | 대체하는 기존 API (종료 예정) |
+> |---|---|
+> | `/common/inquiry/v1/periodPnl` 기간손익 | 국내 `/krstock/inquiry/v1/dailyPnl` · 해외 `/gbstock/inquiry/v1/periodPnl` |
+> | `/common/inquiry/v1/periodPnlDetail` 기간손익 상세 | 해외 `/gbstock/inquiry/v1/periodPnlDetail` |
+> | `/common/inquiry/v1/tradingPnl` 종목별 실현손익 | 국내 `/krstock/inquiry/v1/tradingPnl` |
+> | `/common/inquiry/v1/dailyTradingPnl` 종목별 일별 매매내역 | 국내 `/krstock/inquiry/v1/dailyTradingPnl` |
+>
+> 기존 API 는 고객 공지상 **12월 1일까지** 신규 API 와 함께 제공됩니다. 이용 중이면 신규 API 로 옮기세요.
+> ⚠️ 신규 API 는 **응답 블록 순서가 반대**입니다(`Output_0`=목록 · `Output_1`=합계). 경로만 바꾸면 합계와 목록이 뒤바뀝니다.
+> 예제: [`period_pnl`](snippets/common/period_pnl/period_pnl.py) · [`trading_pnl`](snippets/common/trading_pnl/trading_pnl.py) · 규칙: [AGENTS.md](AGENTS.md)
+
 ## 구성
 
 **알고 싶은 것부터 찾아가세요.** 아래는 전부 클릭되는 링크입니다.
@@ -42,7 +55,7 @@ NH투자증권 **NHPLUG** REST Open API 를 파이썬으로 쉽게 쓰기 위한
 | 분류 | 예제 |
 |---|---|
 | 인증 | [`issue_token`](snippets/auth/issue_token/issue_token.py) · [`token_cache`](snippets/auth/token_cache/README.md) |
-| 공통 | [`list_accounts`](snippets/common/list_accounts/list_accounts.py) — 계좌구분(`acct_type`) 판정 포함 |
+| 공통 | [`list_accounts`](snippets/common/list_accounts/list_accounts.py) — 계좌구분(`acct_type`) 판정 포함 · [`period_pnl`](snippets/common/period_pnl/period_pnl.py) 기간손익 · [`trading_pnl`](snippets/common/trading_pnl/trading_pnl.py) 종목별 실현손익 (국내·해외 통합) |
 | 국내주식 시세 | [`current_price`](snippets/krstock/current_price/current_price.py) · [`current_daily`](snippets/krstock/current_daily/current_daily.py) · [`period`](snippets/krstock/period/period.py) (일·주·월·년봉) · [`current_execution`](snippets/krstock/current_execution/current_execution.py) · [`current_investor`](snippets/krstock/current_investor/current_investor.py) · [`etf_current`](snippets/krstock/etf_current/etf_current.py) · [`realtime_execution`](snippets/krstock/realtime_execution/realtime_execution.py) |
 | 국내주식 계좌·주문 | [`balance`](snippets/krstock/balance/balance.py) · [`buyable_quantity`](snippets/krstock/buyable_quantity/buyable_quantity.py) · [`sellable_quantity`](snippets/krstock/sellable_quantity/sellable_quantity.py) · [`order_cash_buy`](snippets/krstock/order_cash_buy/order_cash_buy.py) · [`order_cash_sell`](snippets/krstock/order_cash_sell/order_cash_sell.py) |
 | 해외주식 시세 | [`current_price`](snippets/gbstock/current_price/current_price.py) · [`period`](snippets/gbstock/period/period.py) (일·주·월봉) |

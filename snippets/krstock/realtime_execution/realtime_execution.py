@@ -7,7 +7,7 @@
     subscribe(["005930"], print, tr_cd="oc")                # KRX 전용 체결가
     subscribe([], print, tr_cd="d2")                        # 체결통보(주문 발생 시에만)
 
-프로토콜 정본: 자산군 openapi.json 의 x-realtime-channels
+프로토콜 정본: 자산군 llms-full.txt 의 「실시간 채널」 절
 - 접속: wss://api.nhplug.com:7070/websocket   ← **경로 /websocket 필수**
         해외 '시세' 8종만 7080 (해외주식 RH·rh·RC·rc / 해외파생 FH·fh·FC·fc)
         통보는 해외라도 7070 · 모의투자 17070

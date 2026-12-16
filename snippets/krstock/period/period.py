@@ -14,7 +14,7 @@
 
 연속조회: 한 번에 array_cnt 건이 오고, 더 있으면 응답 헤더 cts_flag=Y 다.
    전체가 필요하면 같은 경로·입력으로 nhplug.paginate() 를 쓴다.
-분·초·틱봉(gubun 5~7)은 xtick·today_cls_code 를 추가로 넣어야 한다 — 명세 openapi.json 참조.
+분·초·틱봉(gubun 5~7)은 xtick·today_cls_code 를 추가로 넣어야 한다 — 자산군 llms-full.txt 참조.
 """
 import os, sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))

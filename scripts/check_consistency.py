@@ -133,7 +133,7 @@ def check_ws_ports(roots: list[Path]) -> None:
 # ─────────────────────────────────────────────── 2-2. 해외 시세 채널 ↔ 7080 라우팅
 #: 명세 기준 해외 시세 채널 — 이 8종만 7080 이다(나머지 전부 7070).
 #:   해외주식(gbstock) RH·rh·RC·rc   해외파생(gbfuture) FH·fh·FC·fc
-#: 정본: 자산군 openapi.json 의 x-realtime-channels / 각 자산군 README 의 실시간 Endpoint
+#: 정본: 자산군 llms-full.txt 의 「실시간 채널」 절 / 각 자산군 README 의 실시간 Endpoint
 EXPECTED_OVERSEAS = {"RH", "rh", "RC", "rc", "FH", "fh", "FC", "fc"}
 
 #: 대소문자만 다르고 포트가 다른 쌍 — 정규화하면 조용히 틀린다.
@@ -355,7 +355,7 @@ def check_required_inputs(roots: list[Path], mcp: Path | None) -> None:
                 if inp.get("required"):
                     required[path] = list(inp["required"])
 
-    call_re = re.compile(r'["\'](/(?:krstock|gbstock)/[a-z]+/v\d+/[A-Za-z]+)["\']')
+    call_re = re.compile(r'["\'](/(?:krstock|gbstock|common)/[a-z]+/v\d+/[A-Za-z]+)["\']')
     bad = []
     for root in roots:
         for p in files(root, {".py"}):
@@ -506,6 +506,47 @@ def check_hygiene(roots: list[Path]) -> None:
         "\n".join(f"      {b}" for b in bad) if bad else "추적 대상 0건")
 
 
+
+# ─────────────────────────────── 12. 도메인 openapi.json 링크 · 종료 API 사용
+#: 2026-12 도메인 개정으로 자산군 openapi.json 이 없어졌다(404). 정본은 자산군 llms-full.txt.
+_DOMAIN_OPENAPI_RE = re.compile(r"(?:nhplug|n2plug)\.com/openapi-docs/[^\s)`'\"]*openapi\.json")
+
+
+def check_removed_specs(roots: list[Path], mcp: Path | None) -> None:
+    """① 도메인 `openapi.json` 주소가 문서·코드에 다시 들어오지 않았는지(고객·AI 가 404 를 만난다).
+    ② 종료 예정 API 를 **코드가 호출하는지** — 경로 문자열 리터럴(`"/krstock/inquiry/v1/dailyPnl"`)만 본다.
+       대체 안내 표·docstring 의 언급은 정상이므로 따옴표로 감싼 호출만 잡는다.
+
+    🔴 종료 API 목록의 정본은 MCP `scripts/sync_specs.mjs` 의 `EXCLUDED`(이유가 「종료」인 항목) 한 곳이다.
+       목록을 여기 또 적지 않는다 — 한쪽만 고치면 조용히 어긋난다.
+    """
+    bad = []
+    for root in roots:
+        for p in files(root, DOC_EXT | CODE_EXT):
+            if p.name == "check_consistency.py":
+                continue
+            for i, line in enumerate(p.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+                if _DOMAIN_OPENAPI_RE.search(line):
+                    bad.append(f"{rel(p)}:{i}  도메인 openapi.json 주소 — 폐지됨(404). 자산군 llms-full.txt 로")
+    add(not bad, "도메인 openapi.json 링크 없음",
+        "\n".join(f"      {b}" for b in bad) if bad else "자산군 llms-full.txt 기준")
+
+    sync = (mcp / "scripts" / "sync_specs.mjs") if mcp else None
+    if not sync or not sync.is_file():
+        return
+    ended = re.findall(r'"(/[^"]+)":\s*"종료', sync.read_text(encoding="utf-8"))
+    bad = []
+    for root in roots:
+        for p in files(root, {".py", ".ts", ".mjs", ".js"}):
+            if p.name in ("check_consistency.py", "sync_specs.mjs") or "tests" in p.parts:
+                continue
+            text = p.read_text(encoding="utf-8", errors="ignore")
+            for path in ended:
+                if f'"{path}"' in text or f"'{path}'" in text:
+                    bad.append(f"{rel(p)}  {path} — 종료 예정 API 호출")
+    add(not bad, f"종료 예정 API 미사용 ({len(ended)}종)",
+        "\n".join(f"      {b}" for b in bad) if bad else "코드가 호출하지 않음 — 통합 손익 API 사용")
+
 # ─────────────────────────────────────────────── main
 def main() -> int:
     args = sys.argv[1:]
@@ -544,6 +585,7 @@ def main() -> int:
     check_tree_links(roots)
     check_public_contacts(roots)
     check_hygiene(roots)
+    check_removed_specs(roots, mcp)
 
     fails = 0
     for ok, item, detail in results:

@@ -1,6 +1,6 @@
 # NH투자증권 Open API × Google Antigravity — 바이브코딩 사전 준비 & 테스트 가이드
 
-이 문서는 **Google Antigravity(에이전트형 AI IDE)** 에서 NH투자증권 Open API **명세 파일(`llms.txt` · `openapi.json` · `README.md`)만** 가지고 프로그램을 AI로 개발하기 위한 **사전 준비**와 **간단한 동작 테스트** 방법을 안내합니다. (MCP 연동 없이 진행)
+이 문서는 **Google Antigravity(에이전트형 AI IDE)** 에서 NH투자증권 Open API **명세 파일(`llms.txt` · 자산군 `llms-full.txt` · `README.md`)만** 가지고 프로그램을 AI로 개발하기 위한 **사전 준비**와 **간단한 동작 테스트** 방법을 안내합니다. (MCP 연동 없이 진행)
 
 > ⚠️ 자동매매는 실제 손실이 발생할 수 있습니다. **운영(`api`)이 기본이며 실제 주문이 체결됩니다.** 개발·검증 예제는 반드시 **모의투자 환경(`moapi`)** 에서 먼저 돌리고, 실주문은 사람이 최종 확인하세요. (접근토큰은 운영 전용이라, moapi 호출에도 토큰은 `api` 에서 발급됩니다.)
 
@@ -58,7 +58,7 @@ pip freeze > requirements.txt
 명세를 저장소에 복사해 둘 필요가 없습니다. **정본은 도메인**이며, 아래 1-4 의 규칙 파일에 URL 이 적혀 있어 AI 가 직접 참조합니다.
 
 - 전체 개요·인증·공통 규약: https://www.nhplug.com/llms.txt
-- 자산군 정본: `https://www.nhplug.com/openapi-docs/<자산>/{openapi.json, overview.md, README.md}`
+- 자산군 정본: `https://www.nhplug.com/openapi-docs/<자산>/{llms-full.txt, overview.md, README.md}`
   - 자산: `common`(필수·인증/계좌) · `krstock` · `gbstock` · `krfuture` · `gbfuture` · `krbond` · `krgold`
 
 오프라인이거나 AI 에 로컬 파일로 주고 싶으면, 프로젝트 폴더에서 아래로 필요한 자산만 내려받으세요:
@@ -71,7 +71,7 @@ os.makedirs("docs", exist_ok=True)
 urllib.request.urlretrieve(f"{BASE}/llms.txt", "docs/llms.txt")
 for a in want:
     os.makedirs(f"docs/{a}", exist_ok=True)
-    for f in ("openapi.json", "overview.md", "README.md"):
+    for f in ("llms-full.txt", "overview.md", "README.md"):
         urllib.request.urlretrieve(f"{BASE}/openapi-docs/{a}/{f}", f"docs/{a}/{f}")
 print("done")
 PY
@@ -169,10 +169,10 @@ python test_nh.py
 |---|---|
 | 토큰 403 "유효하지 않은 AppSecret" | 키가 그 환경용인지 확인. base url 을 키에 맞는 환경으로 (모의/실거래·개발/운영) |
 | 계좌번호 오류 | 계좌목록 응답은 `acct_no`, 잔고·주문 입력은 `act_no` — 값은 동일하니 그대로 사용 |
-| 응답 파싱 실패 | 요청 `{"Input_0": {...}}` / 응답 `Output_0`(+`Output_1`) 봉투. **`Output_0` 은 객체일 수도 배열일 수도** 있으니 `openapi.json` 확인 |
+| 응답 파싱 실패 | 요청 `{"Input_0": {...}}` / 응답 `Output_0`(+`Output_1`) 봉투. **`Output_0` 은 객체일 수도 배열일 수도** 있으니 자산군 `llms-full.txt` 확인 |
 | 조회는 됐는데 실패로 처리됨 | **`rsp_cd` 코드값으로 판단하는 코드를 지우세요.** 같은 코드가 API 마다 정상일 수도 오류일 수도 있습니다. SDK 는 HTTP 200 이면 본문을 그대로 주므로, `status_of(data)` 로 `rsp_msg` 를 꺼내 **문장을 읽고** 판단하세요 |
 | 계좌가 있는데 오류 | 계좌구분(`acct_type`) 확인 — `01`·`02`=운영(`api`), `03`=모의투자(`moapi`). 환경과 맞는 계좌를 쓰세요 |
-| 주문 거부/형식오류 | `iem_cd` 는 6자리 그대로(예: 005930, `A` 없음), `orr_pr` 은 원 단위 정수 그대로(예: 70000). 형식은 describe_api/openapi.json 최신 예시 기준 |
+| 주문 거부/형식오류 | `iem_cd` 는 6자리 그대로(예: 005930, `A` 없음), `orr_pr` 은 원 단위 정수 그대로(예: 70000). 형식은 describe_api/자산군 llms-full.txt 기준 |
 | 토큰 매번 재발급 | 발급 토큰을 만료까지 캐시·재사용 |
 
 ---

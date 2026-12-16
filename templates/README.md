@@ -48,7 +48,7 @@ iwr -useb https://raw.githubusercontent.com/PLUG-OpenAPI/nhplug-sdk/main/templat
 세 파일 모두 같은 내용을 각 도구 형식에 맞춰 담았습니다.
 
 - **SDK 우선** — `pip install nhplug` 로 인증·토큰캐시·에러판정을 맡기고, `requests` 로 직접 짜지 않게
-- **명세 정본** — 도메인 `llms.txt` · 자산군 `openapi.json` 을 보게 (필드 추측 방지)
+- **명세 정본** — 도메인 `llms.txt` · 자산군 `llms-full.txt` 를 보게 (필드 추측 방지)
 - **성공 판정** — SDK 는 판정하지 않습니다(HTTP 200 이면 본문 그대로). `rsp_msg` 를 읽게 하고, `rsp_cd` 코드값 하드코딩을 막습니다
 - **계좌구분** — `01`·`02` 운영 / `03` 모의. 첫 계좌를 그대로 쓰지 않게
 - **브랜드** — N2 는 세 줄 모두 전환(하나라도 빠지면 조용히 나무로)

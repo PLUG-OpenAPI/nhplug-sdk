@@ -1,15 +1,15 @@
 """실시간(WebSocket) 구독 — 접속 URL 유도 · 서버 한도 준수 · 구독/해제 처리.
 
-프로토콜 정본: 각 자산군 `openapi.json` 의 `x-realtime-channels` · llms.txt.
+프로토콜 정본: 각 자산군 `llms-full.txt` 의 「실시간 채널」 절 · llms.txt.
 
 - 접속: `wss://<host>:<포트>/websocket`  ← **경로 `/websocket` 이 필수**다.
-  ⚠️ 명세의 `x-realtime-channels.endpoint` 에는 경로가 빠져 있으나(`wss://…:7070`),
+  ⚠️ 예전 명세의 접속 주소(endpoint)에는 경로가 빠져 있었으나(`wss://…:7070`),
      같은 블록 `protocol.connection` 이 "URI 는 /websocket" 이라고 명시한다. 후자가 맞다.
 - 포트: **시세**는 국내 7070 · 해외 7080 / **통보**(체결·주문내역)는 국내·해외 **모두 7070**.
   모의투자는 국내·해외 공통 17070.  해외파생 통보(dk·dj)를 7080 으로 보내면 WSS10006.
   ⚠️ 해외 시세는 **해외주식(RH·rh·RC·rc) + 해외파생(FH·fh·FC·fc) 8종 전부** 7080 이다.
 - 구독: `{"header":{"token":TOKEN,"tr_type":"1"},"body":{"tr_cd":"mc","tr_key":"005930"}}`
-  `tr_type` 1=등록 2=해제. 채널코드(`tr_cd`)는 자산군 openapi.json 참조.
+  `tr_type` 1=등록 2=해제. 채널코드(`tr_cd`)는 자산군 llms-full.txt 참조.
 - 푸시: `{"header":{tr_cd,tr_key},"body":{...}}` — JSON · heartbeat 불필요 · 암호화 없음
 - 토큰: REST `/oauth2/token` 으로 발급(운영 전용). WS 는 `header.token` 으로만 전달하며
   `Authorization`·`x-client-*` 헤더는 쓰지 않는다.
@@ -310,7 +310,7 @@ def subscribe(keys: Iterable[str], on_message: Callable[[dict], None], *,
             **해외주식 시세 `gicz15`**(GIC 15자리 — 티커 아님) ·
             **해외파생 시세 `isym`** · 국내파생 `fuitem`/`opitem`/`ojitem` ·
             채권 `expcode` · 금현물 `shcode` · 채권지수 `jisuid`.
-            정본은 자산군 `openapi.json` 의 `x-realtime-channels`.
+            정본은 자산군 `llms-full.txt` 의 「실시간 채널」 절.
             비워 두면(`[]`) `tr_key=""` 로 한 번 구독한다(통보 채널용).
         on_message: 푸시 1건마다 호출되는 콜백.
         tr_cd: 채널 코드. 기본 `mc`(국내 체결가 **통합** = KRX+NXT).

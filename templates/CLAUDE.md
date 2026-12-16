@@ -28,9 +28,9 @@ data = call("/krstock/quote/v1/currentPrice", {"iem_cd": "005930", "market_cd": 
 ## 문서 (Source of Truth) — 도메인이 정본
 
 - 전체 개요·인증·공통 규약: https://www.nhplug.com/llms.txt (N2: https://www.n2plug.com/llms.txt)
-- 자산군 정본: `https://www.nhplug.com/openapi-docs/<자산>/openapi.json`
+- 자산군 정본: `https://www.nhplug.com/openapi-docs/<자산>/llms-full.txt`
   (자산: `common` · `krstock` · `gbstock` · `krfuture` · `gbfuture` · `krbond` · `krgold`)
-- **엔드포인트 경로·필드명·필수여부는 `openapi.json` 을 정본으로 따른다. 추측하지 않는다.**
+- **엔드포인트 경로·필드명·필수여부는 자산군 `llms-full.txt` 를 정본으로 따른다. 추측하지 않는다.**
 - 전체 문맥이 한 번에 필요하면 https://www.nhplug.com/llms-full.txt
 
 ## 설정 — `.env` 한 곳에서 읽는다
@@ -55,7 +55,8 @@ API·필드는 완전히 같고 **도메인만 다르다.** N2 고객은 **위 �
 ## 호출 규약
 
 - REST: `POST` + JSON. 요청 `{"Input_0": {...}}` / 응답 `Output_0`(+`Output_1`·`Output_2`) + `rsp_cd`·`rsp_msg`
-- **`Output_0` 은 배열이 아닐 수 있다.** API 에 따라 객체(집계값)이거나 배열(목록)이다. 타입을 추측하지 말고 `openapi.json` 을 확인한다.
+- **`Output_0` 은 배열이 아닐 수 있다.** API 에 따라 객체(집계값)이거나 배열(목록)이다. 타입을 추측하지 말고 자산군 `llms-full.txt` 를 확인한다.
+- **국내·해외주식 손익은 `/common/inquiry/v1/` 통합 API**(`periodPnl`·`periodPnlDetail`·`tradingPnl`·`dailyTradingPnl`)를 쓴다. 국내 `dailyPnl`·`tradingPnl`·`dailyTradingPnl` · 해외 `periodPnl`·`periodPnlDetail` 은 종료 예정. 통합 API 는 `Output_0`=목록 · `Output_1`=합계(기존과 반대).
 - 계좌 목록: `POST /n2/acctinfo` (입력 없음) → `Output_0[].acct_no` · `acct_type`
   이 `acct_no` 값을 이후 잔고·주문의 **`act_no`** 로 쓴다(필드명은 다르고 값은 같다).
 - 페이지네이션: 연속조회키는 응답 **헤더** `cts`·`cts_flag` 로 온다(본문 아님). 직전 값을 다음 요청 헤더에 그대로 실어 반복한다. SDK 는 `paginate()` 가 처리한다.
@@ -123,7 +124,7 @@ subscribe(["005930"], print, max_messages=5)              # 국내 체결가(oc)
 subscribe(["AAPL"], print, tr_cd="RC", overseas=True)     # 해외 체결가
 ```
 
-채널 코드(`tr_cd`)는 자산군 `openapi.json` 의 `x-realtime-channels` 참조. 포트는 BASE_URL 에서 자동 유도(국내 시세·**통보 전부** 7070 · **해외 시세** 7080 · 모의 17070).
+채널 코드(`tr_cd`)는 자산군 `llms-full.txt` 의 「실시간 채널」 절 참조. 포트는 BASE_URL 에서 자동 유도(국내 시세·**통보 전부** 7070 · **해외 시세** 7080 · 모의 17070).
 
 - 해외 시세 8종만 7080 — 해외주식 `RH`·`rh`·`RC`·`rc` / 해외파생 `FH`·`fh`·`FC`·`fc`. 나머지는 전부 7070.
 - 🔴 **`tr_cd` 를 소문자로 바꾸지 말 것.** 해외주식 지연 `rh`·`rc`(7080) 와 국내파생 지수옵션미니 `rH`·`rC`·`rE`(7070) 는 대소문자만 다르고 포트가 다르다.
