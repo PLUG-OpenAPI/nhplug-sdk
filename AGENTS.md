@@ -140,9 +140,11 @@ KRX 거래시간이 연장돼 **정규장외 시세가 섞이게 되면서**, �
 - **국내**: 매수 `/krstock/inquiry/v1/buyableQuantity` · 매도 `/krstock/inquiry/v1/sellableQuantity` — **API 2개로 분리**.
   매도는 명세상 iem_cd 가 선택이지만 **실제로는 필수**(없으면 rsp_cd 10006 "종목코드 항목을 입력하세요").
 - **해외**: `/gbstock/inquiry/v1/buyableAmount` **API 1개**에서 `pcs_dit` 로 구분한다.
-  1.매수가능금액 2.매수가능수량 **3.매도가능수량** 4.예약매수금액/수량 5.예약매도수량.
+  1.매수가능금액 2.매수가능수량 **3.매도가능수량**. (4·5 예약 조회는 261218 명세에서 빠졌다)
   (엔드포인트 이름이 "buyable" 이라 매도가 없어 보이지만, pcs_dit=3 으로 조회한다)
 - 응답의 매도가능수량 필드는 국내·해외 모두 `sll_pbl_qty`.
+- 해외 수량은 **실수**로 온다(소수점 매매). `itg_orr_pbl_qty`·`itg_sll_pbl_qty` = 온주+소수점 통합.
+  보유수량 `hld_qty` 는 261218 에서 빠졌다 → 잔고 API 로 본다. 입력 `oss_orr_knd_cd` 도 빠졌다(보내도 무시되지만 넣지 말 것).
 - 샘플: `snippets/krstock/sellable_quantity`, `snippets/gbstock/sellable_quantity`.
 
 ## 종목마스터(.mst) — instruments/
@@ -165,10 +167,10 @@ KRX 거래시간이 연장돼 **정규장외 시세가 섞이게 되면서**, �
 - 시세 조회(현재가 등) 종목코드도 iem_cd(6자리) + market_cd(KRX/NXT/UNT) 를 쓴다. (구 shrn_iscd 폐지)
 - 형식이 의심되면 해당 자산군 llms-full.txt 의 API 절을 확인한다: https://www.nhplug.com/openapi-docs/<domain>/llms-full.txt (또는 `python scripts/fetch_docs.py` 후 docs/<domain>/llms-full.txt).
 
-## 🔴 손익 조회는 통합 API 로 (2026-11-19 신설 · 기존 5종 2026-12-20 삭제)
-- 국내·해외주식 손익은 **`/common/inquiry/v1/` 통합 API** 를 쓴다. 아래 기존 API 로 새 코드를 만들지 말 것.
+## 🔴 손익 조회는 통합 API 로 (2026-11-19 신설 · 기존 5종 2026-12-20 삭제됨)
+- 국내·해외주식 손익은 **`/common/inquiry/v1/` 통합 API** 를 쓴다. 아래 기존 API 는 **삭제됐다**(HTTP 404 `IGW40401`).
 
-  | 쓰지 말 것 (2026-12-20 삭제) | 대신 |
+  | 삭제됨 (2026-12-20) | 대신 |
   |---|---|
   | `/krstock/inquiry/v1/dailyPnl` 실현손익추이 | `/common/inquiry/v1/periodPnl` |
   | `/krstock/inquiry/v1/tradingPnl` 종목별실현손익 | `/common/inquiry/v1/tradingPnl` |
@@ -179,7 +181,7 @@ KRX 거래시간이 연장돼 **정규장외 시세가 섞이게 되면서**, �
 - 🔴 **응답 블록 순서가 기존과 반대다** — 통합 API 는 `Output_0`=목록(배열) · `Output_1`=합계(객체). 경로만 바꿔 옮기면 합계·목록이 뒤바뀐다.
 - 국내만: `dmt_ose_dit_cd=1`·`fc_sec_trd_nat_cd=000` / 해외만: `dmt_ose_dit_cd=2` (국가 200.미국 070.일본 120.홍콩 160.상해 170.심천). `iqr_dit` 1.거래통화 2.원화.
 - 금액·수량은 **숫자(실수)** 로 온다. 수수료율을 가정한 계산이라 실제 손익과 차이가 날 수 있다(명세 문구).
-- `/krstock/inquiry/v1/realizedPnl`(잔고 실현손익)은 종료 대상이 **아니다.**
+- `/krstock/inquiry/v1/realizedPnl`(잔고 실현손익)은 삭제 대상이 **아니다** — 그대로 쓴다.
 - 예제: `snippets/common/period_pnl` · `snippets/common/trading_pnl`. 필드 정본: https://www.nhplug.com/openapi-docs/common/llms-full.txt
 
 ## 🔴 시각(HHMMSS)은 24 이상이 올 수 있다 (llms.txt 공통 규약)

@@ -535,7 +535,7 @@ _DOMAIN_OPENAPI_RE = re.compile(r"(?:nhplug|n2plug)\.com/openapi-docs/[^\s)`'\"]
 
 def check_removed_specs(roots: list[Path], mcp: Path | None) -> None:
     """① 도메인 `openapi.json` 주소가 문서·코드에 다시 들어오지 않았는지(고객·AI 가 404 를 만난다).
-    ② 종료 예정 API 를 **코드가 호출하는지** — 경로 문자열 리터럴(`"/krstock/inquiry/v1/dailyPnl"`)만 본다.
+    ② 삭제·종료 API 를 **코드가 호출하는지** — 경로 문자열 리터럴(`"/krstock/inquiry/v1/dailyPnl"`)만 본다.
        대체 안내 표·docstring 의 언급은 정상이므로 따옴표로 감싼 호출만 잡는다.
 
     🔴 종료 API 목록의 정본은 MCP `scripts/sync_specs.mjs` 의 `EXCLUDED`(이유가 「종료」인 항목) 한 곳이다.
@@ -564,8 +564,8 @@ def check_removed_specs(roots: list[Path], mcp: Path | None) -> None:
             text = p.read_text(encoding="utf-8", errors="ignore")
             for path in ended:
                 if f'"{path}"' in text or f"'{path}'" in text:
-                    bad.append(f"{rel(p)}  {path} — 종료 예정 API 호출")
-    add(not bad, f"종료 예정 API 미사용 ({len(ended)}종)",
+                    bad.append(f"{rel(p)}  {path} — 삭제·종료 API 호출(서버 404)")
+    add(not bad, f"삭제·종료 API 미사용 ({len(ended)}종)",
         "\n".join(f"      {b}" for b in bad) if bad else "코드가 호출하지 않음 — 통합 손익 API 사용")
 
 # ─────────────────────────────────────────────── main

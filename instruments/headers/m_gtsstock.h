@@ -3,7 +3,7 @@
  *
  * @file      m_gtsstock.mst
  * @url       https://www.nhplug.com/instruments/m_gtsstock.mst
- * @record    164      // 레코드 크기(byte). 파일크기 % record == 0 이어야 함
+ * @record    166      // 레코드 크기(byte). 파일크기 % record == 0 이어야 함
  * @encoding  CP949
  * @padding   공백(0x20) 우측 · 레코드 끝 1바이트 LF(0x0A) · 파일 헤더 없음
  * @service   g6925
@@ -35,5 +35,7 @@ typedef struct
     char sOriginCurrency[3];                /* @158  원종목통화 <p_currency_id> */
     char sDecimalPoint[1];                  /* @161  소수점자리수 <decimal> | 가격 소수점 자릿수. CHN 2 / AUS·IDN·VNM·GBR·HKG·DEU 3 / USA 4 / JPN 0~1 */
     char sTradePoint[1];                    /* @162  소수점매매 <decimal_yn> | Y:소수점 단위 매매 가능(전량 USA 509건) N:불가 */
-    char dummy[1];                          /* @163  레코드 종단자 (LF) <(LF)> */
-}   GTSSTOCK;   /* sizeof = 164 */
+    char sRealTradePointBuy[1];             /* @163  실시간 소수점매수여부 <deci_amt_byn_yn> | Y:가능 N:불가 (2026-12-20 추가) */
+    char sRealTradePointSell[1];            /* @164  실시간 소수점매도여부 <deci_amt_sll_yn> | Y:가능 N:불가 (2026-12-20 추가) */
+    char dummy[1];                          /* @165  레코드 종단자 (LF) <(LF)> */
+}   GTSSTOCK;   /* sizeof = 166 */

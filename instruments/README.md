@@ -129,7 +129,7 @@ python chk_all_masters.py --local ./mst          # 포털에서 받은 폴더 �
 | 키 | 내용 | 레코드 | 전문 |
 |---|---|---|---|
 | `m_new_stock` | 국내주식 | 237 | `IVDSTKMST01` |
-| `m_gtsstock` | 해외주식 | 164 | `g6925` |
+| `m_gtsstock` | 해외주식 | 166 | `g6925` |
 
 ### 국내 선물 (14)
 

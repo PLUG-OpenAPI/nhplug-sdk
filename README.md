@@ -23,17 +23,17 @@ NH투자증권 **NHPLUG** REST Open API 를 파이썬으로 쉽게 쓰기 위한
 2. **개발 규칙** — [AGENTS.md](AGENTS.md) (AI IDE 가 자동 로드) · [Antigravity·Cursor 가이드](guides/antigravity.md)
 3. ⚠️ **호출 식별자 주의** — 이 SDK 는 **URI 경로**(`/krstock/quote/v1/currentPrice`), MCP 는 **operationId**(`krstockQuoteCurrentPrice`)를 씁니다. **섞어 쓰면 동작하지 않습니다.**
 
-> 📢 **손익 조회 API 변경 (2026-11-19)** — 국내·해외주식 손익은 **통합 손익 API 4종**으로 조회하세요.
+> 📢 **손익 조회는 통합 손익 API 4종으로** — 기존 국내·해외주식 손익 API 5종은 **2026-12-20 삭제됐습니다**(호출 시 HTTP 404).
 >
-> | 신규 (공통) | 대체하는 기존 API (**2026-12-20 삭제**) |
+> | 통합 API (공통 · 2026-11-19 신설) | 삭제된 기존 API (**2026-12-20**) |
 > |---|---|
 > | `/common/inquiry/v1/periodPnl` 기간손익 | 국내 `/krstock/inquiry/v1/dailyPnl` · 해외 `/gbstock/inquiry/v1/periodPnl` |
 > | `/common/inquiry/v1/periodPnlDetail` 기간손익 상세 | 해외 `/gbstock/inquiry/v1/periodPnlDetail` |
 > | `/common/inquiry/v1/tradingPnl` 종목별 실현손익 | 국내 `/krstock/inquiry/v1/tradingPnl` |
 > | `/common/inquiry/v1/dailyTradingPnl` 종목별 일별 매매내역 | 국내 `/krstock/inquiry/v1/dailyTradingPnl` |
 >
-> 기존 API 는 **2026년 12월 20일에 삭제**됩니다. 이용 중이면 그 전에 신규 API 로 옮기세요.
-> ⚠️ 신규 API 는 **응답 블록 순서가 반대**입니다(`Output_0`=목록 · `Output_1`=합계). 경로만 바꾸면 합계와 목록이 뒤바뀝니다.
+> 기존 경로를 쓰던 코드는 `IGW40401`(제공하지 않는 API URI)로 실패합니다. 위 표대로 경로를 바꾸세요.
+> ⚠️ 통합 API 는 **응답 블록 순서가 반대**입니다(`Output_0`=목록 · `Output_1`=합계). 경로만 바꾸면 합계와 목록이 뒤바뀝니다.
 > 예제: [`period_pnl`](snippets/common/period_pnl/period_pnl.py) · [`trading_pnl`](snippets/common/trading_pnl/trading_pnl.py) · 규칙: [AGENTS.md](AGENTS.md)
 
 ## 구성

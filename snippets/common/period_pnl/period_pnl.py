@@ -1,6 +1,6 @@
 """국내·해외주식 통합 기간손익 (POST /common/inquiry/v1/periodPnl) — HTS 8224.
 
-2026-11-19 신설. 아래 기존 API 를 대체한다(기존은 2026-12-20 삭제).
+2026-11-19 신설. 아래 기존 API 를 대체한다(기존은 2026-12-20 삭제됨).
    국내 /krstock/inquiry/v1/dailyPnl(실현손익추이) · 해외 /gbstock/inquiry/v1/periodPnl(기간손익)
 
 🔴 응답 블록 순서가 기존 API 와 **반대**다 — Output_0 = 일자별 목록(배열) · Output_1 = 합계(객체).
