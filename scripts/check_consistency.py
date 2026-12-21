@@ -292,12 +292,37 @@ def _ver_tuple(v: str) -> tuple[int, ...]:
     return tuple(int(x) if x.isdigit() else 0 for x in v.split("-")[0].split("."))
 
 
+def _spec_signature(docs: dict[str, str]) -> dict[str, str]:
+    """호출에 영향을 주는 것만 뽑는다 — operationId·경로·입력 필드·타입·필수·제외 목록.
+    설명문·요약·태그는 뺀다(바뀌어도 사용자가 업데이트를 받을 필요가 없다)."""
+    sig: dict[str, str] = {}
+    for name, text in docs.items():
+        try:
+            d = json.loads(text)
+        except ValueError:
+            continue
+        for path, ops in d.get("paths", {}).items():
+            for op in ops.values():
+                if not isinstance(op, dict) or not op.get("operationId"):
+                    continue
+                inp = (op.get("requestBody", {}).get("content", {}).get("application/json", {})
+                       .get("schema", {}).get("properties", {}).get("Input_0", {}))
+                fields = sorted(f"{k}:{v.get('type')}" for k, v in inp.get("properties", {}).items())
+                sig[op["operationId"]] = f"{path} | {','.join(fields)} | 필수 {','.join(sorted(inp.get('required', [])))}"
+        for ex in d.get("x-excluded", []):
+            sig[f"(제외) {ex.get('operationId')}"] = ex.get("path", "")
+    return sig
+
+
 def check_mcp_version(mcp: Path | None) -> None:
-    """실행 중인 MCP 가 옛 버전인지는 package.json version 으로만 판단한다(src/update.ts).
-    → **실행 코드(src/·specs/)를 바꾼 커밋은 version 도 올려야** 고객에게 「앱 재시작」 안내가 뜬다.
-    ① 작업트리: src/·specs/ 를 고쳤는데 version 이 HEAD 와 같으면 실패(커밋 전에 잡는다)
-    ② 이력: src/·specs/ 를 바꾼 마지막 커밋이 version 을 바꾼 마지막 커밋보다 뒤면 실패
-    ③ package-lock.json 의 version 이 package.json 과 같아야 한다(`npm version` 으로 올리면 함께 바뀐다)
+    """버전은 「사용자가 꼭 업데이트를 받아야 할 때」의 신호다(사용자 결정 2026-12-21).
+    실행 중인 MCP 는 package.json version 이 GitHub 보다 낮을 때만 「앱 재시작」 안내를 낸다(src/update.ts).
+    → **호출에 영향을 주는 스펙 변경**(API 추가·삭제 · 입력 필드·타입·필수 · 제외 목록)이면 version 을 올린다.
+      설명문·주석·문서·내부 정리는 올리지 않는다 — 안내가 남발되면 고객이 무시하게 된다.
+    ① 마지막으로 version 을 올린 커밋의 specs/ 와 지금 specs/ 의 호출 서명이 다른데 version 이 그대로면 실패
+    ② package-lock.json 의 version 이 package.json 과 같아야 한다(`npm version` 으로 올리면 함께 바뀐다)
+    ③ src/index.ts 에 버전 숫자를 직접 적지 않는다(update.ts 의 VERSION 하나만)
+    ※ src/ 의 버그 수정이 사용자에게 꼭 필요하면 그때도 올린다 — 이건 사람이 판단한다(검사하지 않음).
     """
     import subprocess
     if not mcp or not (mcp / "package.json").is_file():
@@ -323,18 +348,20 @@ def check_mcp_version(mcp: Path | None) -> None:
     head_pkg = git("show", "HEAD:package.json")
     head = json.loads(head_pkg).get("version", "?") if head_pkg else "?"
     pending = head != "?" and _ver_tuple(work) > _ver_tuple(head)
-    dirty = git("status", "--porcelain", "--", "src", "specs")
-    if dirty and not pending:
-        bad.append(f"src/·specs/ 를 고쳤는데 version 이 {work} 그대로입니다 — "
-                   "`npm version patch --no-git-tag-version` 으로 올린 뒤 커밋하세요")
-    if not pending and not dirty:
-        runtime = git("log", "-1", "--format=%H", "--", "src", "specs")
+    note = f"커밋 대기 {head} → {work}"
+    if not pending:
         bump = git("log", "-1", "--format=%H", "-G", '"version":', "--", "package.json")
-        if runtime and (not bump or subprocess.run(
-                ["git", "-C", str(mcp), "merge-base", "--is-ancestor", runtime, bump]).returncode != 0):
-            bad.append(f"커밋 {runtime[:7]} 이 src/·specs/ 를 바꿨는데 그 뒤 version 을 올린 커밋이 없습니다 — "
-                       "고객 MCP 에 업데이트 안내가 뜨지 않습니다")
-    note = f"커밋 대기 {head} → {work}" if pending else f"{work} · 실행 코드 변경과 버전 올림 일치"
+        if bump:
+            names = [n for n in git("ls-tree", "--name-only", bump, "specs/").splitlines() if n.endswith(".json")]
+            base = _spec_signature({n: git("show", f"{bump}:{n}") for n in names})
+            now = _spec_signature({f"specs/{f.name}": f.read_text(encoding="utf-8")
+                                   for f in sorted((mcp / "specs").glob("*.json"))})
+            changed = sorted(k for k in set(base) | set(now) if base.get(k) != now.get(k))
+            if changed:
+                shown = ", ".join(changed[:6]) + (f" 외 {len(changed) - 6}개" if len(changed) > 6 else "")
+                bad.append(f"버전 {work}(커밋 {bump[:7]}) 이후 호출에 영향을 주는 스펙이 바뀌었습니다: {shown}\n"
+                           "      → 사용자가 받아야 하는 변경이면 `npm version patch --no-git-tag-version` 으로 올리세요")
+        note = f"{work} · 그 뒤 호출에 영향을 주는 스펙 변경 없음"
     add(not bad, f"MCP 버전 올림 ({work})",
         "\n".join(f"      {b}" for b in bad) if bad else note)
 
