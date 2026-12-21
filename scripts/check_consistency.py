@@ -287,6 +287,58 @@ def check_mcp_ops(mcp: Path | None) -> None:
         "\n".join(f"      {b}" for b in bad) if bad else "README 표기와 번들 일치")
 
 
+# ─────────────────────────────────────────────── 7-2. MCP 버전 올림
+def _ver_tuple(v: str) -> tuple[int, ...]:
+    return tuple(int(x) if x.isdigit() else 0 for x in v.split("-")[0].split("."))
+
+
+def check_mcp_version(mcp: Path | None) -> None:
+    """실행 중인 MCP 가 옛 버전인지는 package.json version 으로만 판단한다(src/update.ts).
+    → **실행 코드(src/·specs/)를 바꾼 커밋은 version 도 올려야** 고객에게 「앱 재시작」 안내가 뜬다.
+    ① 작업트리: src/·specs/ 를 고쳤는데 version 이 HEAD 와 같으면 실패(커밋 전에 잡는다)
+    ② 이력: src/·specs/ 를 바꾼 마지막 커밋이 version 을 바꾼 마지막 커밋보다 뒤면 실패
+    ③ package-lock.json 의 version 이 package.json 과 같아야 한다(`npm version` 으로 올리면 함께 바뀐다)
+    """
+    import subprocess
+    if not mcp or not (mcp / "package.json").is_file():
+        return
+
+    def git(*a: str) -> str:
+        try:
+            return subprocess.run(["git", "-C", str(mcp), *a], capture_output=True, text=True,
+                                  encoding="utf-8", errors="ignore", check=True).stdout.strip()
+        except (OSError, subprocess.CalledProcessError):
+            return ""
+
+    work = json.loads((mcp / "package.json").read_text(encoding="utf-8")).get("version", "?")
+    bad = []
+    lock = mcp / "package-lock.json"
+    if lock.is_file():
+        lv = json.loads(lock.read_text(encoding="utf-8")).get("version")
+        if lv != work:
+            bad.append(f"package-lock.json version {lv} ≠ package.json {work} — `npm version <새버전> --no-git-tag-version` 으로 올리세요")
+    if re.search(r'version:\s*"\d', (mcp / "src" / "index.ts").read_text(encoding="utf-8", errors="ignore")):
+        bad.append("src/index.ts 에 버전 숫자를 직접 적었습니다 — update.ts 의 VERSION 을 쓰세요")
+
+    head_pkg = git("show", "HEAD:package.json")
+    head = json.loads(head_pkg).get("version", "?") if head_pkg else "?"
+    pending = head != "?" and _ver_tuple(work) > _ver_tuple(head)
+    dirty = git("status", "--porcelain", "--", "src", "specs")
+    if dirty and not pending:
+        bad.append(f"src/·specs/ 를 고쳤는데 version 이 {work} 그대로입니다 — "
+                   "`npm version patch --no-git-tag-version` 으로 올린 뒤 커밋하세요")
+    if not pending and not dirty:
+        runtime = git("log", "-1", "--format=%H", "--", "src", "specs")
+        bump = git("log", "-1", "--format=%H", "-G", '"version":', "--", "package.json")
+        if runtime and (not bump or subprocess.run(
+                ["git", "-C", str(mcp), "merge-base", "--is-ancestor", runtime, bump]).returncode != 0):
+            bad.append(f"커밋 {runtime[:7]} 이 src/·specs/ 를 바꿨는데 그 뒤 version 을 올린 커밋이 없습니다 — "
+                       "고객 MCP 에 업데이트 안내가 뜨지 않습니다")
+    note = f"커밋 대기 {head} → {work}" if pending else f"{work} · 실행 코드 변경과 버전 올림 일치"
+    add(not bad, f"MCP 버전 올림 ({work})",
+        "\n".join(f"      {b}" for b in bad) if bad else note)
+
+
 # ─────────────────────────────── 2-3. WS 서버 한도 — 숫자는 두 곳에만
 def check_ws_limits(roots: list[Path]) -> None:
     """`realtime.py` 의 MAX_* 상수 ↔ `docs/realtime_channels.md` 표를 대조하고,
@@ -600,6 +652,7 @@ def main() -> int:
     check_links(roots)
     check_version()
     check_mcp_ops(mcp)
+    check_mcp_version(mcp)
     check_required_inputs(roots, mcp)
     check_allowed_hosts(mcp)
     check_python_version()
