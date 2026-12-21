@@ -18,7 +18,7 @@ os.environ.setdefault("NHPLUG_APP_SECRET", "test-secret")
 
 from nhplug import realtime                                        # noqa: E402
 from nhplug.realtime import (MAX_KEYS_PER_SESSION, MAX_SESSIONS,   # noqa: E402
-                             WS_PATH, is_overseas_channel, subscribe, ws_url)
+                             MOCK_CHANNELS, WS_PATH, is_overseas_channel, subscribe, ws_url)
 
 FAILED = []
 
@@ -102,7 +102,34 @@ def main():
     print("\n═══ ③ 모의투자·override ═══")
     os.environ["NHPLUG_BASE_URL"] = "https://moapi.nhplug.com:8443"
     check(ws_url() == f"wss://moapi.nhplug.com:17070{WS_PATH}", "모의 국내 17070")
-    check(ws_url(tr_cd="RC") == f"wss://moapi.nhplug.com:17070{WS_PATH}", "모의 해외도 17070")
+    check(ws_url(tr_cd="dk") == f"wss://moapi.nhplug.com:17070{WS_PATH}", "모의 해외 통보도 17070")
+
+    print("\n═══ ③-2 🔴 모의투자는 통보 6종만 — 그 밖은 접속 전에 거부 ═══")
+    check(MOCK_CHANNELS == {"d0", "d1", "d2", "d3", "dj", "dk"}, "MOCK_CHANNELS = 통보 6종",
+          "·".join(sorted(MOCK_CHANNELS)))
+    check(MOCK_CHANNELS <= realtime.NOTICE_CHANNELS, "MOCK_CHANNELS ⊂ NOTICE_CHANNELS")
+    sent, urls, (mod, orig) = install()
+    for cd in sorted(MOCK_CHANNELS):
+        try:
+            subscribe([], lambda m: None, tr_cd=cd, timeout=1)
+            check(True, f"모의 {cd} 구독 허용")
+        except ValueError as e:
+            check(False, f"모의 {cd} 구독 허용", str(e))
+    for cd in ("mc", "oc", "RC", "FC", "de", "dv", "dn"):
+        try:
+            subscribe(["X"], lambda m: None, tr_cd=cd, timeout=1)
+            check(False, f"모의 {cd} → ValueError", "거부되지 않음")
+        except ValueError:
+            check(True, f"모의 {cd} → ValueError")
+    n_urls = len(urls)
+    try:
+        subscribe(["005930"], lambda m: None, timeout=1)       # 기본 tr_cd=mc
+    except ValueError:
+        pass
+    check(len(urls) == n_urls, "거부 시 접속하지 않음")
+    mod.create_connection = orig
+    os.environ["NHPLUG_BASE_URL"] = "https://moapi.n2plug.com:8443"
+    check(ws_url() == f"wss://moapi.n2plug.com:17070{WS_PATH}", "N2 모의도 17070")
     os.environ["NHPLUG_BASE_URL"] = "https://api.nhplug.com:8443"
     check(ws_url(overseas=True, tr_cd="mc") == f"wss://api.nhplug.com:7080{WS_PATH}",
           "overseas 명시가 tr_cd 보다 우선")

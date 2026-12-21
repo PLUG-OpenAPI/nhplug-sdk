@@ -6,7 +6,9 @@
   ⚠️ 예전 명세의 접속 주소(endpoint)에는 경로가 빠져 있었으나(`wss://…:7070`),
      같은 블록 `protocol.connection` 이 "URI 는 /websocket" 이라고 명시한다. 후자가 맞다.
 - 포트: **시세**는 국내 7070 · 해외 7080 / **통보**(체결·주문내역)는 국내·해외 **모두 7070**.
-  모의투자는 국내·해외 공통 17070.  해외파생 통보(dk·dj)를 7080 으로 보내면 WSS10006.
+  해외파생 통보(dk·dj)를 7080 으로 보내면 WSS10006.
+- 모의투자(moapi): 국내·해외 공통 17070 — **통보 6종(MOCK_CHANNELS)만** 제공한다.
+  시세 채널과 통보 de·dv·dn 은 WSS10006 이라 `subscribe()` 가 접속 전에 막는다.
   ⚠️ 해외 시세는 **해외주식(RH·rh·RC·rc) + 해외파생(FH·fh·FC·fc) 8종 전부** 7080 이다.
 - 구독: `{"header":{"token":TOKEN,"tr_type":"1"},"body":{"tr_cd":"mc","tr_key":"005930"}}`
   `tr_type` 1=등록 2=해제. 채널코드(`tr_cd`)는 자산군 llms-full.txt 참조.
@@ -67,6 +69,12 @@ OVERSEAS_QUOTE_CHANNELS = frozenset({
 #: **통보** 채널(체결·주문내역) — 국내·해외 구분 없이 **모두 7070**.
 #:   해외파생 dk·dj 를 7080 으로 보내면 WSS10006 이 난다.
 NOTICE_CHANNELS = frozenset({"d0", "d1", "d2", "d3", "de", "dj", "dk", "dv", "dn"})
+
+#: 모의투자(moapi · 17070)가 제공하는 채널 — **통보 6종뿐**, 시세는 하나도 없다.
+#:   d0·d1 해외주식 · d2·d3 국내주식/파생 · dk·dj 해외파생 (체결·주문내역 짝)
+#:   제외: 장내채권·금현물 de · 국내야간파생 dv·dn · 모든 시세 → WSS10006
+#: 2026-12-21 모의 서버 실측으로 확인(명세 「모의 17070」 문구는 dj 를 빠뜨렸다).
+MOCK_CHANNELS = frozenset({"d0", "d1", "d2", "d3", "dj", "dk"})
 
 # ---------------------------------------------------------------- 서버 한도
 # 🔴 **이 세 줄이 한도의 유일한 정본이다.** 다른 파일·주석에 숫자를 옮겨 적지 말 것.
@@ -182,11 +190,30 @@ def is_overseas_channel(tr_cd: str | None) -> bool:
     return tr_cd in OVERSEAS_QUOTE_CHANNELS
 
 
+def _is_mock_host(host: str | None) -> bool:
+    """모의투자 호스트인가 — moapi.nhplug.com · moapi.n2plug.com."""
+    return bool(host) and host.startswith("moapi")
+
+
+def _check_mock_channel(target: str, tr_cd: str) -> None:
+    """모의투자에 없는 채널이면 **접속 전에** 막는다.
+
+    그냥 보내면 서버는 WSS10006 만 돌려주고, 세션은 푸시를 기다리다
+    timeout 뒤 0 건으로 끝난다 — 원인이 드러나지 않는다.
+    """
+    if _is_mock_host(urlsplit(target).hostname) and tr_cd not in MOCK_CHANNELS:
+        raise ValueError(
+            f"모의투자 실시간(17070)은 통보 채널 {'·'.join(sorted(MOCK_CHANNELS))} 만 제공합니다. "
+            f"'{tr_cd}' 는 운영(api)에서만 구독할 수 있습니다(모의로 보내면 WSS10006). "
+            f"시세를 받으려면 NHPLUG_BASE_URL 을 운영 주소로 두세요."
+        )
+
+
 def ws_url(overseas: bool | None = None, tr_cd: str | None = None) -> str:
     """실시간 WebSocket 접속 URL (`/websocket` 포함).
 
     포트 결정:
-        모의투자(moapi)      → 17070 (국내·해외 공통)
+        모의투자(moapi)      → 17070 (국내·해외 공통 · 통보 6종만 — MOCK_CHANNELS)
         해외 **시세** 채널    → 7080   (해외주식 RH·rh·RC·rc / 해외파생 FH·fh·FC·fc)
         그 외 — 국내 시세 + **모든 통보 채널** → 7070
 
@@ -199,7 +226,7 @@ def ws_url(overseas: bool | None = None, tr_cd: str | None = None) -> str:
         return e if urlsplit(e).path else e + WS_PATH
 
     host = get_base_url().split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0]
-    if host.startswith("moapi"):
+    if _is_mock_host(host):
         port = PORT_MOCK
     else:
         if overseas is None:
@@ -326,9 +353,15 @@ def subscribe(keys: Iterable[str], on_message: Callable[[dict], None], *,
     Returns:
         수신한 **시세 푸시** 개수(구독 응답은 제외). **장 마감 시간에는 0 이 정상**이다.
         통보 채널은 **실제 주문이 발생할 때만** 내려온다.
+
+    Raises:
+        ValueError: 모의투자(moapi)에서 `MOCK_CHANNELS`(통보 6종) 밖의 채널을 구독할 때.
+            기본 `tr_cd="mc"` 도 해당된다 — 모의투자에는 시세가 없다.
     """
     keys = [str(k) for k in keys] or [""]        # 통보 채널은 tr_key 가 빈 값
     target = url or ws_url(overseas=overseas, tr_cd=tr_cd)
+    if url is None:                              # url 을 직접 준 경우(테스트)는 검사하지 않는다
+        _check_mock_channel(target, tr_cd)
     groups = list(_chunks(keys, _limit("NHPLUG_WS_MAX_KEYS")))
     stop = threading.Event()
 

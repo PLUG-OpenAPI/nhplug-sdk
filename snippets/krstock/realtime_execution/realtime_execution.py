@@ -10,7 +10,7 @@
 프로토콜 정본: 자산군 llms-full.txt 의 「실시간 채널」 절
 - 접속: wss://api.nhplug.com:7070/websocket   ← **경로 /websocket 필수**
         해외 '시세' 8종만 7080 (해외주식 RH·rh·RC·rc / 해외파생 FH·fh·FC·fc)
-        통보는 해외라도 7070 · 모의투자 17070
+        통보는 해외라도 7070 · 모의투자 17070(통보 d0·d1·d2·d3·dj·dk 만 — 시세 없음)
         ⚠️ tr_cd 는 대소문자 구분 — rh·rc(해외주식 7080) vs rH·rC(국내파생미니 7070)
 - 구독: {"header":{"token":TOKEN,"tr_type":"1"},"body":{"tr_cd":"mc","tr_key":"005930"}}
 - 푸시: {"header":{tr_cd,tr_key},"body":{...}}  (JSON, heartbeat 불필요, 암호화 없음)
